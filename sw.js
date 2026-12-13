@@ -1,5 +1,8 @@
-var C='shahada-v40';
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(['./','index.html','data.json'])}).catch(function(){}))});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!=C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
-self.addEventListener('fetch',function(e){if(e.request.method!='GET')return;var u=new URL(e.request.url);if(u.origin!=location.origin)return;
-e.respondWith(fetch(e.request).then(function(r){var cp=r.clone();caches.open(C).then(function(c){c.put(e.request,cp)});return r}).catch(function(){return caches.match(e.request).then(function(m){return m||caches.match('index.html')})}))});
+var C='shahada-v41', S=self.registration.scope;
+var shell=new URL('index.html',S).href, home=new URL('./',S).href, bank=new URL('data.json',S).href;
+self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll([home,shell,bank].map(function(u){return new Request(u,{cache:'reload'})}))}).then(function(){return self.skipWaiting()}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(keys){return Promise.all(keys.filter(function(k){return /^shahada-v\d+$/.test(k)&&k!==C}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('fetch',function(e){var q=e.request,u=new URL(q.url),canonical=u.origin+u.pathname;
+if(q.method!=='GET'||(canonical!==home&&canonical!==shell))return;
+e.respondWith(fetch(q).catch(function(){return caches.open(C).then(function(c){return c.match(canonical)}).then(function(r){return r||Response.error()})}));
+});
